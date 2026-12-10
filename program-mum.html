@@ -894,31 +894,13 @@ function submitProgenForm(formEl) {
       landing_url: landingUrl,
       source: source
     };
-    /* STOPGAP (Dec 2026): the write-sheet service account is dead, so each lead is
-       ALSO sent via the WordPress Elementor form (same path as indiranagar.html).
-       Once write-sheet is restored, REMOVE the WordPress block below to avoid
-       duplicate sheet rows. */
-    var fd = new FormData();
-    fd.append('action','elementor_pro_forms_send_form');
-    fd.append('post_id','18483');
-    fd.append('form_id','8a064f4');
-    fd.append('referer_title', document.title);
-    fd.append('queried_id','18483');
-    fd.append('form_fields[name]', name);
-    fd.append('form_fields[email]', email);
-    fd.append('form_fields[field_1f3565c]', phone);
-    fd.append('form_fields[field_cb33b7d]', payload.location);
-    fd.append('form_fields[field_37e37a7]', time);
-    var done = false;
-    function go(){ if (!done) { done = true; window.location.href='/thank-you/?lid='+leadId; } }
-    var wp = fetch('https://progenmethod.com/wp-admin/admin-ajax.php', {method:'POST', body:fd, mode:'no-cors'});
-    var ws = fetch('https://google-sheets-github.vercel.app/api/write-sheet', {
+    fetch('https://google-sheets-github.vercel.app/api/write-sheet', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
-    if (window.Promise && Promise.allSettled) { Promise.allSettled([wp, ws]).then(go, go); }
-    setTimeout(go, 4000);
+    })
+    .then(function(){ window.location.href='/thank-you/?lid='+leadId; })
+    .catch(function(){ window.location.href='/thank-you/?lid='+leadId; });
     return false;
 }
 document.addEventListener('DOMContentLoaded', function() {
