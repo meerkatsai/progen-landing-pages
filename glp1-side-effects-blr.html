@@ -697,5 +697,24 @@ function trackWA(source) {
   });
 })();
 </script>
+<!-- Call & WhatsApp click tracking -->
+<script>
+(function(){
+  function send(name, href){
+    try {
+      if (typeof gtag === 'function') { gtag('event', name, {'event_category':'lead', 'event_label': href, 'transport_type':'beacon'}); }
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({event: name, link_url: href});
+    } catch(e) {}
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('tel:') === 0) { send('click_to_call', h); }
+    else if (h.indexOf('wa.me') !== -1 || h.indexOf('api.whatsapp.com') !== -1) { send('whatsapp_click', h); }
+  }, true);
+})();
+</script>
 </body>
 </html>

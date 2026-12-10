@@ -22,34 +22,40 @@
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-PPLSX3B');</script>
 
-    <!-- Google Ads Conversion Tag -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11083658762"></script>
-    <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'AW-11083658762');
-    gtag('event', 'conversion', {'send_to': 'AW-11083658762/SpLQCJ7W9LgYEIrsjKUp'});
-    </script>
-
-    <!-- Google Ads Conversion Tag — Submit Lead Form Indiranagar -->
+    <!-- Google tag (remarketing/linker only — lead conversions fire ONLY on a real form submission, see below) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-16515647659"></script>
     <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'AW-11083658762');
     gtag('config', 'AW-16515647659');
-    gtag('event', 'conversion', {'send_to': 'AW-16515647659/lYR-CNmGq6UZEKuRo8M9'});
     </script>
 
-    <!-- Meta Pixel -->
+    <!-- Meta Pixel (PageView only here — Lead fires only on a real submission, see below) -->
     <script>
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
     n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
     n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
     t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
     document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1'); fbq('track', 'PageView'); fbq('track', 'Lead');
+    fbq('init', '1'); fbq('track', 'PageView');
+    </script>
+
+    <!-- Lead conversion — fires ONLY when the visitor arrives from a successful form submit (?lid=...).
+         Direct visits, bookmarks and refreshes record nothing. transaction_id dedupes repeats. -->
+    <script>
+    (function(){
+      try {
+        var lid = new URL(window.location.href).searchParams.get('lid');
+        if (!lid) return;
+        gtag('event', 'conversion', {'send_to': 'AW-11083658762/SpLQCJ7W9LgYEIrsjKUp', 'transaction_id': lid});
+        gtag('event', 'conversion', {'send_to': 'AW-16515647659/lYR-CNmGq6UZEKuRo8M9', 'transaction_id': lid});
+        if (typeof fbq === 'function') { fbq('track', 'Lead', {}, {eventID: lid}); }
+        window.dataLayer.push({event: 'lead_submit_confirmed', lead_id: lid});
+        if (window.history && history.replaceState) { history.replaceState(null, '', window.location.pathname); }
+      } catch(e) {}
+    })();
     </script>
 
     <!-- SECURITY -->
@@ -308,5 +314,24 @@
     </p>
 </footer>
 
+<!-- Call & WhatsApp click tracking -->
+<script>
+(function(){
+  function send(name, href){
+    try {
+      if (typeof gtag === 'function') { gtag('event', name, {'event_category':'lead', 'event_label': href, 'transport_type':'beacon'}); }
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({event: name, link_url: href});
+    } catch(e) {}
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('tel:') === 0) { send('click_to_call', h); }
+    else if (h.indexOf('wa.me') !== -1 || h.indexOf('api.whatsapp.com') !== -1) { send('whatsapp_click', h); }
+  }, true);
+})();
+</script>
 </body>
 </html>
