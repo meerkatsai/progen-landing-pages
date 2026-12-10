@@ -747,6 +747,10 @@
   var PG_SUBMITTING = false; // guard against double submission
   function submitProgenForm(formEl) {
     if (PG_SUBMITTING) return false;
+    // Re-entry guard: the form has both an inline onsubmit and a submit
+    // listener, which used to double-fire every submission (duplicate rows).
+    if (formEl.dataset.pgSubmitting) { return false; }
+    formEl.dataset.pgSubmitting = '1';
     var btn      = formEl.querySelector('button[type=submit]');
     var nameEl   = formEl.querySelector('[name=name]');
     var emailEl  = formEl.querySelector('[name=email]');

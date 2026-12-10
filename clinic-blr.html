@@ -933,6 +933,10 @@
 <script>
 (function(){try{if(!sessionStorage.getItem('landing_url')){sessionStorage.setItem('landing_url',window.location.href);}}catch(e){}})();
   function submitProgenForm(formEl) {
+    // Re-entry guard: the form has both an inline onsubmit and a submit
+    // listener, which used to double-fire every submission (duplicate rows).
+    if (formEl.dataset.pgSubmitting) { return false; }
+    formEl.dataset.pgSubmitting = '1';
     var btn      = formEl.querySelector('button[type=submit]');
     var nameEl   = formEl.querySelector('[name=name]');
     var emailEl  = formEl.querySelector('[name=email]');

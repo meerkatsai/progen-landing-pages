@@ -901,6 +901,8 @@ footer.pg-foot{background:var(--pg-navy);color:rgba(255,255,255,.78);padding:var
   var REFERER_TITLE = 'Keto Diet Program Bangalore - ProGen';
 
   function submitProgenForm(form){
+    if (form.dataset.pgSubmitting) { return false; }
+    form.dataset.pgSubmitting = '1';
     var name  = form.querySelector('[name="name"]').value.trim();
     var phone = form.querySelector('[name="phone"]').value.trim();
     var email = form.querySelector('[name="email"]').value.trim();
