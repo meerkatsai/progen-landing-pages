@@ -408,7 +408,7 @@ footer.pg-foot{background:var(--pg-navy);color:rgba(255,255,255,.78);padding:var
                 <ol>
                   <li><b>01</b><span>Answer 2 quick questions (30 seconds)</span></li>
                   <li><b>02</b><span>Our patient coordinator calls within 2 hours</span></li>
-                  <li><b>03</b><span>Free 45-min doctor consultation at Andheri West</span></li>
+                  <li><b>03</b><span>Free 45-min doctor consultation at Indiranagar</span></li>
                 </ol>
               </div>
             </div>
@@ -1053,8 +1053,12 @@ function submitProgenForm(formEl) {
     var goalEl  = formEl.querySelector('[name=goal]');
     var triedEl = formEl.querySelector('[name=tried]');
     var leadId = 'PG-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    var cids = (window.pgClickIds ? window.pgClickIds() : {gclid:'',gbraid:'',wbraid:''});
     var payload = {
       lead_id: leadId,
+      gclid: cids.gclid,
+      gbraid: cids.gbraid,
+      wbraid: cids.wbraid,
       goal: goalEl && goalEl.value ? goalEl.value : '',
       tried: triedEl && triedEl.value ? triedEl.value : '',
       name: name,
@@ -1126,14 +1130,42 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 </script>
 
-<!-- Call & WhatsApp click tracking -->
+<!-- Click-ID capture + call & WhatsApp click tracking -->
 <script>
 (function(){
+  /* Capture Google click IDs on landing; keep 90 days, first-party */
+  var IDS = ['gclid','gbraid','wbraid'];
+  try {
+    var q = new URL(window.location.href).searchParams;
+    IDS.forEach(function(k){
+      var v = q.get(k);
+      if (v) { try { localStorage.setItem('pg_'+k, JSON.stringify({v:v, t:Date.now()})); } catch(e) {} }
+    });
+  } catch(e) {}
+  function readId(k){
+    try {
+      var r = JSON.parse(localStorage.getItem('pg_'+k) || 'null');
+      if (r && r.v && (Date.now() - r.t) < 90*24*3600*1000) { return r.v; }
+    } catch(e) {}
+    return '';
+  }
+  window.pgClickIds = function(){ return {gclid: readId('gclid'), gbraid: readId('gbraid'), wbraid: readId('wbraid')}; };
+
+  /* Tap tracking. The two Ads actions live under the non-default 'Contact' goal:
+     observation only, never used for bidding (curiosity taps cannot train Smart Bidding). */
+  var SEND_TO = {
+    click_to_call:  'AW-16515647659/08C4CKfxrMkdEKuRo8M9',
+    whatsapp_click: 'AW-16515647659/7Y7nCKTxrMkdEKuRo8M9'
+  };
   function send(name, href){
     try {
-      if (typeof gtag === 'function') { gtag('event', name, {'event_category':'lead', 'event_label': href, 'transport_type':'beacon'}); }
+      var ids = window.pgClickIds();
+      if (typeof gtag === 'function') {
+        gtag('event', name, {'event_category':'lead', 'event_label': href, 'transport_type':'beacon'});
+        gtag('event', 'conversion', {'send_to': SEND_TO[name], 'transport_type':'beacon'});
+      }
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({event: name, link_url: href});
+      window.dataLayer.push({event: name, link_url: href, gclid: ids.gclid, gbraid: ids.gbraid, wbraid: ids.wbraid, ts: new Date().toISOString()});
     } catch(e) {}
   }
   document.addEventListener('click', function(e){
