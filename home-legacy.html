@@ -1064,6 +1064,60 @@
 
 <!-- ========== MINIMAL JS (deferred inline) ========== -->
 <script>
+/* ProGen form helpers (28 Dec 2026).
+   - The form locks only AFTER the fields pass the check, so a failed first try never blocks a corrected resubmit.
+   - One lead id per phone number (kept 90 days): the same person submitting again is one Google conversion
+     (thank-you page sends transaction_id = lead id, which Google dedupes). The lead is still saved again.
+   - Redirect to the thank-you page as soon as the save finishes, or after 4 s at most (keepalive lets the save finish).
+   - Back button / restored page: unlock the form so it can be submitted again. */
+window.pgErr = window.pgErr || function(el, msg){
+  if (!el) return;
+  try {
+    var p = el.parentNode.querySelector('.pg-err-msg');
+    if (!p) {
+      p = document.createElement('div'); p.className = 'pg-err-msg'; p.setAttribute('role','alert');
+      p.style.cssText = 'color:#c0392b;font-size:13px;margin-top:4px;';
+      el.insertAdjacentElement('afterend', p);
+      var clr = function(){ p.textContent = ''; };
+      el.addEventListener('input', clr); el.addEventListener('change', clr);
+    }
+    p.textContent = msg;
+  } catch(e) {}
+  try { el.focus(); } catch(e) {}
+};
+window.pgLeadId = window.pgLeadId || function(phone){
+  var id = 'PG-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var key = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (key.length < 7) return id;
+  try {
+    var m = JSON.parse(localStorage.getItem('pg_lids') || '{}');
+    var hit = m[key];
+    if (hit && hit.id && (Date.now() - hit.t) < 90 * 864e5) return hit.id;
+    m[key] = { id: id, t: Date.now() };
+    localStorage.setItem('pg_lids', JSON.stringify(m));
+  } catch(e) {}
+  return id;
+};
+window.pgGo = window.pgGo || function(lid, delay){
+  var go = function(){
+    if (window.__pgGone) return; window.__pgGone = 1;
+    window.location.href = '/thank-you/?lid=' + encodeURIComponent(lid);
+  };
+  if (delay) { setTimeout(go, delay); } else { go(); }
+};
+if (!window.__pgShowHook) {
+  window.__pgShowHook = 1;
+  window.addEventListener('pageshow', function(){
+    window.__pgGone = 0;
+    document.querySelectorAll('form').forEach(function(f){
+      if (!f.dataset.pgSubmitting) return;
+      delete f.dataset.pgSubmitting;
+      var b = f.querySelector('button[type=submit]');
+      if (b) { b.disabled = false; if (b.dataset.pgOrig != null) b.innerHTML = b.dataset.pgOrig; }
+    });
+  });
+}
+
 // Navbar scroll
 var nb = document.getElementById('navbar');
 var lastY = 0;
@@ -1137,6 +1191,7 @@ document.querySelectorAll('.faq-question').forEach(function(btn) {
 document.getElementById('consultForm').addEventListener('submit', function(e) {
     e.preventDefault();
     var f = e.target;
+    if (f.dataset.pgSubmitting) { return; }
     var btn = f.querySelector('.btn-submit');
     // Basic sanitization
     var name = f.querySelector('#f-name').value.replace(/[<>"'&]/g, '').trim();
@@ -1146,12 +1201,13 @@ document.getElementById('consultForm').addEventListener('submit', function(e) {
     var age = f.querySelector('#f-age').value;
     var time = f.querySelector('#f-time').value;
 
-    if (!name || name.length < 2) { f.querySelector('#f-name').focus(); return; }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { f.querySelector('#f-email').focus(); return; }
-    if (!phone || phone.length < 7) { f.querySelector('#f-phone').focus(); return; }
-    if (!location) { f.querySelector('#f-location').focus(); return; }
+    if (!name || name.length < 2) { pgErr(f.querySelector('#f-name'), 'Please enter your full name'); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pgErr(f.querySelector('#f-email'), 'Please enter a valid email address'); return; }
+    if (!phone || phone.length < 7) { pgErr(f.querySelector('#f-phone'), 'Please enter your phone number'); return; }
+    if (!location) { pgErr(f.querySelector('#f-location'), 'Please choose a location'); return; }
 
     // Disable button while submitting
+    f.dataset.pgSubmitting = '1'; btn.dataset.pgOrig = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = 'SUBMITTING...';
 
@@ -1170,13 +1226,15 @@ document.getElementById('consultForm').addEventListener('submit', function(e) {
     fd.append('form_fields[field_37e37a7]', time || '');
 
     // Submit to WordPress backend, then redirect to thank you page
+    var leadId = pgLeadId(phone);
     fetch('https://progenmethod.com/wp-admin/admin-ajax.php', {
         method: 'POST',
         body: fd,
-        mode: 'cors'
+        mode: 'cors',
+        keepalive: true
     })
-    .then(function() { window.location.href = '/thank-you/'; })
-    .catch(function() { window.location.href = '/thank-you/'; });
+    .then(function() { pgGo(leadId); }, function() { pgGo(leadId); });
+    pgGo(leadId, 4000);
 });
 </script>
 <!-- Click-ID capture + call & WhatsApp click tracking -->

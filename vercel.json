@@ -1,25 +1,102 @@
 {
   "rewrites": [
-    { "source": "/book-free-consultation",              "destination": "/book-free.html" },
-    { "source": "/weight-loss-clinic-bangalore",        "destination": "/clinic-blr.html" },
-    { "source": "/weight-loss-clinic-indiranagar",      "destination": "/indiranagar.html" },
-    { "source": "/medical-weight-loss-bangalore",       "destination": "/medical-blr.html" },
-    { "source": "/weight-loss-program-bangalore",       "destination": "/program-blr.html" },
-    { "source": "/keto-diet-program-bangalore",         "destination": "/keto-program-blr.html" },
-    { "source": "/online-weight-loss-program",          "destination": "/online-blr.html" },
-    { "source": "/glp1-weight-loss-injection-bangalore","destination": "/glp1-blr.html" },
-    { "source": "/glp1-side-effects-alternative",       "destination": "/glp1-side-effects-blr.html" },
-    { "source": "/glp1-truth-report",                   "destination": "/glp1-truth-report.html" },
-    { "source": "/thank-you-glp1",                       "destination": "/thank-you-glp1.html" },
-    { "source": "/weight-loss-program-mumbai",          "destination": "/program-mum.html" },
-    { "source": "/weight-loss-clinic-mumbai",           "destination": "/clinic-mum.html" },
-    { "source": "/medical-weight-loss-mumbai",          "destination": "/medical-mum.html" },
-    { "source": "/weight-loss-clinic-delhi",            "destination": "/clinic-del.html" },
-    { "source": "/weight-loss-dietitian-kolkata",       "destination": "/dietitian-kol.html" },
-    { "source": "/best-dietician-mumbai",               "destination": "/dietician-mum.html" },
-    { "source": "/best-dietician-bangalore",            "destination": "/dietician-blr.html" },
-    { "source": "/pcos-weight-loss-program-bangalore",  "destination": "/pcos-blr.html" },
-    { "source": "/hormonal-weight-loss-program-bangalore", "destination": "/hormonal-blr.html" },
-    { "source": "/weight-loss-treatment-for-women",     "destination": "/women-blr.html" }
+    {
+      "source": "/book-free-consultation",
+      "destination": "/book-free.html"
+    },
+    {
+      "source": "/weight-loss-clinic-bangalore",
+      "destination": "/clinic-blr.html"
+    },
+    {
+      "source": "/weight-loss-clinic-indiranagar",
+      "destination": "/indiranagar.html"
+    },
+    {
+      "source": "/medical-weight-loss-bangalore",
+      "destination": "/medical-blr.html"
+    },
+    {
+      "source": "/weight-loss-program-bangalore",
+      "destination": "/program-blr.html"
+    },
+    {
+      "source": "/keto-diet-program-bangalore",
+      "destination": "/keto-program-blr.html"
+    },
+    {
+      "source": "/online-weight-loss-program",
+      "destination": "/online-blr.html"
+    },
+    {
+      "source": "/glp1-weight-loss-injection-bangalore",
+      "destination": "/glp1-blr.html"
+    },
+    {
+      "source": "/glp1-truth-report",
+      "destination": "/glp1-truth-report.html"
+    },
+    {
+      "source": "/weight-loss-program-mumbai",
+      "destination": "/program-mum.html"
+    },
+    {
+      "source": "/weight-loss-clinic-mumbai",
+      "destination": "/clinic-mum.html"
+    },
+    {
+      "source": "/medical-weight-loss-mumbai",
+      "destination": "/medical-mum.html"
+    },
+    {
+      "source": "/weight-loss-clinic-delhi",
+      "destination": "/clinic-del.html"
+    },
+    {
+      "source": "/weight-loss-dietitian-kolkata",
+      "destination": "/dietitian-kol.html"
+    },
+    {
+      "source": "/best-dietician-mumbai",
+      "destination": "/dietician-mum.html"
+    },
+    {
+      "source": "/best-dietician-bangalore",
+      "destination": "/dietician-blr.html"
+    },
+    {
+      "source": "/pcos-weight-loss-program-bangalore",
+      "destination": "/pcos-blr.html"
+    },
+    {
+      "source": "/hormonal-weight-loss-program-bangalore",
+      "destination": "/hormonal-blr.html"
+    },
+    {
+      "source": "/weight-loss-treatment-for-women",
+      "destination": "/women-blr.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/glp1-side-effects-alternative",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/glp1-side-effects-blr.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/thank-you-glp1",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/thank-you-glp1.html",
+      "destination": "/",
+      "permanent": true
+    }
   ]
 }

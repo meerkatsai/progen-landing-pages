@@ -994,27 +994,27 @@
         </div>
       </aside>
 
-      <form class="consult-form" onsubmit="return false;">
+      <form class="consult-form progen-form" id="home-consult-form" novalidate>
         <h3>Book your free slot</h3>
         <p class="sub">Tell us a little about you and we’ll be in touch.</p>
         <div class="field">
           <label for="f-name">Name</label>
-          <input class="inp" id="f-name" type="text" placeholder="Your full name">
+          <input class="inp" id="f-name" name="name" type="text" placeholder="Your full name" autocomplete="name" required>
         </div>
         <div class="field-row">
           <div class="field">
             <label for="f-email">Email Address</label>
-            <input class="inp" id="f-email" type="email" placeholder="you@email.com">
+            <input class="inp" id="f-email" name="email" type="email" placeholder="you@email.com" autocomplete="email" required>
           </div>
           <div class="field">
             <label for="f-phone">Phone Number</label>
-            <input class="inp" id="f-phone" type="tel" placeholder="+91">
+            <input class="inp" id="f-phone" name="phone" type="tel" placeholder="+91" autocomplete="tel" required>
           </div>
         </div>
         <div class="field-row">
           <div class="field">
             <label for="f-loc">Choose a Location</label>
-            <select class="inp" id="f-loc">
+            <select class="inp" id="f-loc" name="location" required>
               <option value="" disabled selected>Select a location</option>
               <option>Indiranagar-Bangalore</option>
               <option>Jayanagar-Bangalore</option>
@@ -1026,12 +1026,12 @@
           </div>
           <div class="field">
             <label for="f-age">Your Age ?</label>
-            <input class="inp" id="f-age" type="number" placeholder="Age" min="1">
+            <input class="inp" id="f-age" name="age" type="number" placeholder="Age" min="1">
           </div>
         </div>
         <div class="field">
           <label for="f-time">Your preferred consultation time?</label>
-          <select class="inp" id="f-time">
+          <select class="inp" id="f-time" name="time">
             <option value="" disabled selected>Select a time</option>
             <option>Morning (9:00 AM - 12:00 PM)</option>
             <option>Afternoon (12:00 PM - 3:00 PM)</option>
@@ -1321,6 +1321,103 @@
   heightEl.addEventListener('input', calc);
   btn.addEventListener('click', calc);
 })();
+</script>
+<!-- Lead form submission -->
+<script>/* ProGen form helpers (28 Dec 2026).
+   - The form locks only AFTER the fields pass the check, so a failed first try never blocks a corrected resubmit.
+   - One lead id per phone number (kept 90 days): the same person submitting again is one Google conversion
+     (thank-you page sends transaction_id = lead id, which Google dedupes). The lead is still saved again.
+   - Redirect to the thank-you page as soon as the save finishes, or after 4 s at most (keepalive lets the save finish).
+   - Back button / restored page: unlock the form so it can be submitted again. */
+window.pgErr = window.pgErr || function(el, msg){
+  if (!el) return;
+  try {
+    var p = el.parentNode.querySelector('.pg-err-msg');
+    if (!p) {
+      p = document.createElement('div'); p.className = 'pg-err-msg'; p.setAttribute('role','alert');
+      p.style.cssText = 'color:#c0392b;font-size:13px;margin-top:4px;';
+      el.insertAdjacentElement('afterend', p);
+      var clr = function(){ p.textContent = ''; };
+      el.addEventListener('input', clr); el.addEventListener('change', clr);
+    }
+    p.textContent = msg;
+  } catch(e) {}
+  try { el.focus(); } catch(e) {}
+};
+window.pgLeadId = window.pgLeadId || function(phone){
+  var id = 'PG-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var key = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (key.length < 7) return id;
+  try {
+    var m = JSON.parse(localStorage.getItem('pg_lids') || '{}');
+    var hit = m[key];
+    if (hit && hit.id && (Date.now() - hit.t) < 90 * 864e5) return hit.id;
+    m[key] = { id: id, t: Date.now() };
+    localStorage.setItem('pg_lids', JSON.stringify(m));
+  } catch(e) {}
+  return id;
+};
+window.pgGo = window.pgGo || function(lid, delay){
+  var go = function(){
+    if (window.__pgGone) return; window.__pgGone = 1;
+    window.location.href = '/thank-you/?lid=' + encodeURIComponent(lid);
+  };
+  if (delay) { setTimeout(go, delay); } else { go(); }
+};
+if (!window.__pgShowHook) {
+  window.__pgShowHook = 1;
+  window.addEventListener('pageshow', function(){
+    window.__pgGone = 0;
+    document.querySelectorAll('form').forEach(function(f){
+      if (!f.dataset.pgSubmitting) return;
+      delete f.dataset.pgSubmitting;
+      var b = f.querySelector('button[type=submit]');
+      if (b) { b.disabled = false; if (b.dataset.pgOrig != null) b.innerHTML = b.dataset.pgOrig; }
+    });
+  });
+}
+
+/* Homepage consultation form → same lead pipeline as the landing pages (write-sheet → thank-you ?lid → conversion). */
+function submitProgenForm(formEl) {
+  if (formEl.dataset.pgSubmitting) { return false; }
+  var q = function(n){ return formEl.querySelector('[name=' + n + ']'); };
+  var btn = formEl.querySelector('button[type=submit]');
+  var name  = (q('name').value  || '').replace(/[<>"'&]/g,'').trim();
+  var email = (q('email').value || '').trim();
+  var phone = (q('phone').value || '').replace(/[^+0-9\s\-()]/g,'').trim();
+  var loc   = q('location').value || '';
+  var age   = (q('age').value || '').trim();
+  var time  = q('time').value || 'Anytime';
+  if (!name  || name.length < 2)                            { pgErr(q('name'),  'Please enter your full name'); return false; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pgErr(q('email'), 'Please enter a valid email address'); return false; }
+  if (!phone || phone.length < 7)                           { pgErr(q('phone'), 'Please enter your phone number'); return false; }
+  if (!loc)                                                 { pgErr(q('location'), 'Please choose a location'); return false; }
+  formEl.dataset.pgSubmitting = '1'; btn.dataset.pgOrig = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Booking your slot…';
+  var landingUrl = sessionStorage.getItem('landing_url') || window.location.href;
+  var source = 'direct';
+  try { var sp = new URL(landingUrl).searchParams.get('utm_source'); if (sp) source = sp; } catch(e) {}
+  var leadId = pgLeadId(phone);
+  var cids = (window.pgClickIds ? window.pgClickIds() : {gclid:'',gbraid:'',wbraid:''});
+  var payload = { lead_id: leadId, gclid: cids.gclid, gbraid: cids.gbraid, wbraid: cids.wbraid,
+    name: name, email: email, phone: phone, location: loc, age: age, time: time,
+    landing_url: landingUrl, source: source };
+  fetch('https://google-sheets-github.vercel.app/api/write-sheet', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(function(){ pgGo(leadId); }, function(){ pgGo(leadId); });
+  pgGo(leadId, 4000);
+  return false;
+}
+(function(){ try { if (!sessionStorage.getItem('landing_url')) sessionStorage.setItem('landing_url', window.location.href); } catch(e) {} })();
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('form.progen-form').forEach(function(f){
+    f.addEventListener('submit', function(e){ e.preventDefault(); submitProgenForm(f); });
+  });
+});
 </script>
 <!-- Click-ID capture + call & WhatsApp click tracking -->
 <script>
