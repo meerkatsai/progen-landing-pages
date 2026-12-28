@@ -772,12 +772,65 @@
 
 <!-- ===== JAVASCRIPT ===== -->
 <script>
+/* ProGen form helpers (28 Dec 2026).
+   - The form locks only AFTER the fields pass the check, so a failed first try never blocks a corrected resubmit.
+   - One lead id per phone number (kept 90 days): the same person submitting again is one Google conversion
+     (thank-you page sends transaction_id = lead id, which Google dedupes). The lead is still saved again.
+   - Redirect to the thank-you page as soon as the save finishes, or after 4 s at most (keepalive lets the save finish).
+   - Back button / restored page: unlock the form so it can be submitted again. */
+window.pgErr = window.pgErr || function(el, msg){
+  if (!el) return;
+  try {
+    var p = el.parentNode.querySelector('.pg-err-msg');
+    if (!p) {
+      p = document.createElement('div'); p.className = 'pg-err-msg'; p.setAttribute('role','alert');
+      p.style.cssText = 'color:#c0392b;font-size:13px;margin-top:4px;';
+      el.insertAdjacentElement('afterend', p);
+      var clr = function(){ p.textContent = ''; };
+      el.addEventListener('input', clr); el.addEventListener('change', clr);
+    }
+    p.textContent = msg;
+  } catch(e) {}
+  try { el.focus(); } catch(e) {}
+};
+window.pgLeadId = window.pgLeadId || function(phone){
+  var id = 'PG-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var key = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (key.length < 7) return id;
+  try {
+    var m = JSON.parse(localStorage.getItem('pg_lids') || '{}');
+    var hit = m[key];
+    if (hit && hit.id && (Date.now() - hit.t) < 90 * 864e5) return hit.id;
+    m[key] = { id: id, t: Date.now() };
+    localStorage.setItem('pg_lids', JSON.stringify(m));
+  } catch(e) {}
+  return id;
+};
+window.pgGo = window.pgGo || function(lid, delay){
+  var go = function(){
+    if (window.__pgGone) return; window.__pgGone = 1;
+    window.location.href = '/thank-you/?lid=' + encodeURIComponent(lid);
+  };
+  if (delay) { setTimeout(go, delay); } else { go(); }
+};
+if (!window.__pgShowHook) {
+  window.__pgShowHook = 1;
+  window.addEventListener('pageshow', function(){
+    window.__pgGone = 0;
+    document.querySelectorAll('form').forEach(function(f){
+      if (!f.dataset.pgSubmitting) return;
+      delete f.dataset.pgSubmitting;
+      var b = f.querySelector('button[type=submit]');
+      if (b) { b.disabled = false; if (b.dataset.pgOrig != null) b.innerHTML = b.dataset.pgOrig; }
+    });
+  });
+}
+
 // ---- Form submit (Elementor AJAX → /thank-you/) ----
 function submitProgenForm(formEl) {
     // Re-entry guard: the form has both an inline onsubmit and a submit
     // listener, which used to double-fire every submission (duplicate rows).
     if (formEl.dataset.pgSubmitting) { return false; }
-    formEl.dataset.pgSubmitting = '1';
     var btn      = formEl.querySelector('button[type=submit]');
     var nameEl   = formEl.querySelector('[name=name]');
     var emailEl  = formEl.querySelector('[name=email]');
@@ -787,11 +840,12 @@ function submitProgenForm(formEl) {
     var email = (emailEl ? emailEl.value : '').trim();
     var phone = (phoneEl ? phoneEl.value : '').replace(/[^+0-9\s\-()]/g,'').trim();
     var time  = (timeEl  ? timeEl.value  : 'Anytime');
-    if (!name  || name.length < 2)                            { if(nameEl)  nameEl.focus();  return false; }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if(emailEl) emailEl.focus(); return false; }
-    if (!phone || phone.length < 7)                           { if(phoneEl) phoneEl.focus(); return false; }
-    if (!time)                                                { if(timeEl)  timeEl.focus();  return false; }
+    if (!name  || name.length < 2)                            { pgErr(nameEl, 'Please enter your full name'); return false; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pgErr(emailEl, 'Please enter a valid email address'); return false; }
+    if (!phone || phone.length < 7)                           { pgErr(phoneEl, 'Please enter your phone number'); return false; }
+    if (!time)                                                { pgErr(timeEl, 'Please choose a preferred time'); return false; }
     var origText = btn.textContent;
+    formEl.dataset.pgSubmitting = '1'; btn.dataset.pgOrig = btn.innerHTML;
     btn.disabled = true; btn.textContent = 'Booking your slot…';
     var fd = new FormData();
     fd.append('action','elementor_pro_forms_send_form');
@@ -804,26 +858,11 @@ function submitProgenForm(formEl) {
     fd.append('form_fields[field_1f3565c]', phone);
     fd.append('form_fields[field_cb33b7d]', 'Indiranagar-Bangalore');
     fd.append('form_fields[field_37e37a7]', time);
-    fetch('https://progenmethod.com/wp-admin/admin-ajax.php',{method:'POST',body:fd,mode:'no-cors'})
-    .then(function(){ window.location.href='/thank-you/?lid=PG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); })
-    .catch(function(){ window.location.href='/thank-you/?lid=PG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); });
+    var leadId = pgLeadId(phone);
+    fetch('https://progenmethod.com/wp-admin/admin-ajax.php',{method:'POST',body:fd,mode:'no-cors',keepalive:true})
+    .then(function(){ pgGo(leadId); }, function(){ pgGo(leadId); });
+    pgGo(leadId, 4000);
     return false;
-  }
-  if (!phone || phone.length < 7) { if(phoneEl) phoneEl.focus(); return false; }
-  btn.disabled = true; btn.textContent = 'Reserving your slot\u2026';
-  var fd = new FormData();
-  fd.append('action','elementor_pro_forms_send_form');
-  fd.append('post_id','18483');
-  fd.append('form_id','8a064f4');
-  fd.append('referer_title','Weight Loss Clinic Indiranagar - ProGen');
-  fd.append('queried_id','18483');
-  fd.append('form_fields[name]', name);
-  fd.append('form_fields[field_1f3565c]', phone);
-  fd.append('form_fields[field_cb33b7d]','Indiranagar-Bangalore');
-  fetch('https://progenmethod.com/wp-admin/admin-ajax.php',{method:'POST',body:fd,mode:'no-cors'})
-  .then(function(){window.location.href='/thank-you/?lid=PG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);})
-  .catch(function(){window.location.href='/thank-you/?lid=PG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);});
-  return false;
 }
 document.querySelectorAll('form.progen-form').forEach(function(f){
   f.addEventListener('submit',function(e){e.preventDefault();submitProgenForm(f);});
